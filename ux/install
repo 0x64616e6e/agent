@@ -1,0 +1,82 @@
+#!/bin/rc
+# Put the agent where every window can find it, and add it to 9/UX.
+#	rc ux/install		(from the agent's folder)
+# Its source goes to $home/src/agent, a git repository, so that it can be
+# worked on in the VM. What was changed there is committed first, never lost.
+rfork e
+fn fatal { echo install: $* >[1=2]; exit fatal }
+if(! test -f llmfs || ! test -f ux/agentwin.c) fatal build llmfs first (see README.md), and run this from its folder
+lib=/sys/lib/agent
+h=/usr/glenda
+src=$h/src/agent
+here=`{pwd}
+
+# put new program: Plan 9 reads a running program from its file as it goes, so
+# writing over one crashes it. The old one is moved aside instead, and removed
+# when nothing by that name is running: by a later install, or when 9ux starts.
+fn put {
+	if(ps | grep -s ' rc$' && ! ps | grep -s ' '^`{basename $2}^'$') rm -f $2.old.*
+	if(! cmp -s $1 $2 >[2]/dev/null){
+		if(test -f $2) mv $2 $2.old.$pid
+		if(! cp $1 $2){
+			if(test -f $2.old.$pid) mv $2.old.$pid $2
+			fatal 'can''t write' $2
+		}
+	}
+	chmod +x $2
+}
+
+# keep a git repository's identity simple; the user can change it
+fn repo { # folder message
+	@{
+		cd $1 || exit cd
+		if(! test -d .git){
+			git/init . >/dev/null || exit init
+			echo '[user]
+	name = glenda
+	email = glenda@'^`{cat /dev/sysname} >>.git/config
+		}
+		git/add . >[2]/dev/null
+		git/commit -m $2 . >/dev/null >[2=1]
+		status=''
+	}
+}
+if(! ~ $here $src){
+	mkdir -p $src
+	if(test -d $src/.git) repo $src 'work in the VM, before an update'
+	@{ tar cf /fd/1 agent AGENTS.md LICENSE README.md .gitignore *.go go.mod go.sum vendor ux } | @{ cd $src && tar xf /fd/0 } || fatal 'can''t copy the source'
+	cp llmfs $src/llmfs
+	repo $src update
+}
+
+mkdir -p $lib/apps $lib/notes $lib/good
+put llmfs /$objtype/bin/llmfs
+cp agent ux/agentupdate /rc/bin &&
+chmod +x /rc/bin/agent /rc/bin/agentupdate || fatal 'can''t copy the programs'
+cp ux/notes/* $lib/notes
+# the text editor, which needs only 9front
+b=/tmp/edit.$pid
+mkdir -p $b
+cp ux/edit/edit.c ux/edit/mkfile $b
+@{ cd $b && mk } >$b/out >[2=1] || { cat $b/out; fatal 'can''t build the editor' }
+put $b/?.out /$objtype/bin/edit
+rm -rf $b
+if(test -d $h/9ux/libux){
+	# the window is built here, against the 9/UX you have
+	b=/tmp/agentwin.$pid
+	mkdir -p $b
+	cp ux/agentwin.c ux/mkfile $b
+	@{ cd $b && mk } >$b/out >[2=1] || { cat $b/out; fatal 'can''t build the window' }
+	put $b/?.out $lib/agentwin
+	cp ux/front.rc ux/session.rc $lib && cp ux/apps/* $lib/apps || fatal 'can''t copy the window'
+	chmod +x $lib/apps/*
+	rm -rf $b
+	if(test -f /rc/bin/9ux && ! test -f /rc/bin/9ux.old) cp /rc/bin/9ux /rc/bin/9ux.old
+	cp ux/9ux /rc/bin/9ux
+	chmod +x /rc/bin/9ux
+	if(! test -d $h/9ux/.git) repo $h/9ux '9/UX as installed, from upstream a84ddd4'
+}
+if(! ~ $here $src)
+	for(i in $lib/agentwin $lib/front.rc /rc/bin/agent /rc/bin/9ux /$objtype/bin/llmfs /$objtype/bin/edit)
+		if(test -f $i) cp $i $lib/good
+echo installed

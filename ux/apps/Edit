@@ -1,0 +1,4 @@
+#!/bin/rc
+# The plain text editor, for the Applications folder.
+cd $home
+exec edit

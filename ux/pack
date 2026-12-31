@@ -1,0 +1,14 @@
+#!/bin/sh
+# Pack the agent for 9front, on the computer that has Go.
+#	ux/pack [folder]	(the package goes to share/ if you don't say)
+set -e
+cd "$(dirname "$0")/.."
+share=${1:-share}
+mkdir -p "$share"
+# the text editor is a project of its own; take its newest version
+if [ -f ../editor/edit.c ]; then cp ../editor/edit.c ../editor/mkfile ux/edit/; fi
+GOOS=plan9 GOARCH=${GOARCH:-amd64} go build -trimpath -buildvcs=false -o llmfs .
+tar czf "$share/agent.tgz.new" --owner=0 --group=0 --exclude='*.6' --exclude='*.out' \
+	llmfs agent AGENTS.md LICENSE README.md .gitignore *.go go.mod go.sum vendor ux
+mv "$share/agent.tgz.new" "$share/agent.tgz"
+echo "packed: in the VM, choose Agent > Update from Laptop"

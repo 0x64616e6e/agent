@@ -1,0 +1,15 @@
+#!/bin/sh
+# QEMU runs this when the VM opens http://10.0.2.100 (see README.md). It hands
+# over the packed agent, or the Go tools for /go.tgz, and nothing else.
+share="${AGENT_SHARE:-$(dirname "$0")/../share}"
+read -r _ path _
+f="$share/agent.tgz"
+[ "$path" = /go.tgz ] && f="$share/go.tgz"
+while IFS= read -r line; do
+	[ "$line" = "$(printf '\r')" ] || [ -z "$line" ] && break
+done
+if [ -r "$f" ]; then
+	printf 'HTTP/1.0 200 OK\r\nContent-Type: application/gzip\r\nContent-Length: %s\r\n\r\n' "$(stat -c %s "$f")"
+	exec cat "$f"
+fi
+printf 'HTTP/1.0 404 nothing packed\r\nContent-Length: 0\r\n\r\n'

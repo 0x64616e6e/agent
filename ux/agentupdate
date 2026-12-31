@@ -1,0 +1,22 @@
+#!/bin/rc
+# agentupdate: install the agent that ux/pack packed on the VM's host.
+#	agentupdate go	# the Go compiler, to rebuild llmfs here; 220 MB
+# QEMU answers this address with the package; see README.md.
+rfork en
+url=http://10.0.2.100/agent.tgz
+t=/tmp/agentupdate.$pid
+fn sigexit { rm -rf $t }
+fn fatal { echo agentupdate: $* >[1=2]; exit fatal }
+mkdir -p $t/new
+if(! test -e /mnt/web/clone) webfs
+if(~ $1 go){
+	mkdir -p /usr/glenda/go && cd /usr/glenda/go || fatal 'can''t make /usr/glenda/go'
+	hget http://10.0.2.100/go.tgz | tar xz
+	if(! test -x bin/go) fatal 'can''t get Go: is go.tgz in the share folder on the host?'
+	echo Go is in /usr/glenda/go
+	exit ''
+}
+hget $url >$t/agent.tgz || fatal 'can''t get the package: run ux/pack on the host, and start QEMU as README.md says'
+cd $t/new && tar xzf $t/agent.tgz || fatal the package is damaged
+rc ux/install || fatal not installed
+echo 'Close the Agent window and open it again. llmfs changes after a restart.'

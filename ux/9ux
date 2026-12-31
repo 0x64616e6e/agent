@@ -1,0 +1,76 @@
+#!/bin/rc
+# 9ux: start the 9/UX desktop on the VM's own screen.
+#	9ux		start it; type fshalt in its Shell to shut down
+#	9ux -b on|off	start it by itself when the VM starts, or stop doing that
+# The programs are in /usr/glenda/9ux.
+rfork n
+h=/usr/glenda
+boot=/cfg/`{cat /dev/sysname}^/cpustart
+if(~ $1 -b){
+	switch($2){
+	case on
+		if(! grep -s '^9ux # agent' $boot >[2]/dev/null) echo '9ux # agent: 9ux -b off removes this' >>$boot
+	case off
+		if(test -f $boot){ grep -v '^9ux # agent' $boot >/tmp/cpustart.$pid; cp /tmp/cpustart.$pid $boot; rm /tmp/cpustart.$pid }
+	case *; echo usage: 9ux -b on or off >[1=2]; exit usage
+	}
+	exit ''
+}
+if(! test -d $h/9ux/rio){
+	echo 9ux: $h/9ux is missing >[1=2]
+	exit missing
+}
+# first run: the folder the desktop expects on the disk's root
+if(! test -d /9ux){
+	mount -c /srv/boot /n/disk
+	mkdir /n/disk/9ux
+	unmount /n/disk
+}
+user=`{cat /dev/user}
+home=$h
+cd $h
+bind $h/9ux /9ux
+bind -a '#v' /dev >[2]/dev/null
+bind -a '#P' /dev >[2]/dev/null
+if(! test -e /dev/realmode) aux/realemu
+aux/vga -m vesa -l 1280x800x32
+if(! test -e /dev/draw) bind -a '#i' /dev
+if(! test -e /dev/mouse) bind -a '#m' /dev
+if(! test -e /mnt/web/clone) webfs >[2]/dev/null
+apps=()
+# the agent, if it's installed: in Applications, with its keys loaded
+if(test -d /sys/lib/agent){
+	k=$h/lib/agent/keys
+	if(test -s $k) @{
+		rfork e
+		ifs='
+'
+		for(i in `{cat $k}) echo $i >/mnt/factotum/ctl
+	}
+	if(! test -e /srv/llm){
+		# nothing runs yet, so what updates moved aside can go
+		rm -f /$cputype/bin/llmfs.old.* /$cputype/bin/edit.old.* /sys/lib/agent/agentwin.old.*
+		llmfs
+	}
+	if(! test -e /mnt/llm/clone) mount /srv/llm /mnt/llm
+	apps=/tmp/9uxapps
+	mkdir -p $apps $h/play
+	bind /sys/lib/agent/apps $apps
+	bind -a /9ux/web/apps $apps
+	apps=(-a $apps)
+	# text files open in edit
+	if(test -x /$cputype/bin/edit){
+		mkdir -p /tmp/9ux/apps/edit
+		echo 'app=edit exec=/bin/edit name=Edit' >/tmp/9ux/apps/edit/app.ndb
+		apps=($apps -x /sys/lib/agent/session.rc)
+	}
+}
+# your own home folder, with what was made in 9/UX's own one copied in once
+if(! test -e $h/lib/9ux.home){
+	for(i in `{ls -p /9ux/web/home}) if(! ~ $i play && ! test -e $h/$i){
+		if(test -d /9ux/web/home/$i){ mkdir $h/$i; dircp /9ux/web/home/$i $h/$i }
+		if not cp /9ux/web/home/$i $h/$i
+	}
+	touch $h/lib/9ux.home
+}
+exec rc /9ux/web/boot.rc -h $h $apps $*

@@ -1,0 +1,12 @@
+This project is 9front itself: /sys/src, with its history in /dist/9front/.git (also at /.git here).
+Work from the root: cd / first, then name the paths you touched, as in git/diff sys/src/cmd/cat.c. Other parts of the tree are missing here and show as deleted: never commit with -a or without naming files, never git/revert or git/branch over the whole tree.
+One change, start to finish, each line checked and working (this git is not Unix git; do not guess at other options, see man 1 git):
+	cd /; git/branch front; git/branch -n fix-name		# a new branch from front
+	git/diff sys/man/1/tail					# after editing: only what you meant?
+	git/commit -m 'tail(1): what and why' sys/man/1/tail
+	git/export						# prints the patch
+	git/branch front					# back; the change stays on its branch
+To undo before committing: git/revert sys/man/1/tail
+Read style(6), and the code around what you change: match it. Prefer the smallest change that fixes the problem. Build with mk in the program's folder and test ./6.out before mk install. Never mk install in /sys/src/9 or touch the 9fat partition; a new kernel is for the user to install.
+New features need their manual page changed too (/sys/man).
+Patches go by mail to 9front@9front.org, sent by the user, never by you. The user must understand and stand behind each one, and should say that an AI helped write it; the project may not want such patches, so they should ask on the list first.

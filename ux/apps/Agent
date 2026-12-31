@@ -1,0 +1,5 @@
+#!/bin/rc
+# The AI agent, for the Applications folder.
+if(! test -e /srv/llm) llmfs
+if(! test -e /mnt/llm/clone) mount /srv/llm /mnt/llm
+exec /sys/lib/agent/agentwin >[2]/tmp/9ux/agent.err

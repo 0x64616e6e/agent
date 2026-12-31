@@ -1,0 +1,9 @@
+#!/bin/rc
+# Run by 9/UX once its desktop is up (9ux gives it to boot.rc as -x):
+# files double-clicked there open in edit, one window each. A file that
+# isn't text gets a message saying so. A program that sends its text to
+# acme by name (dst edit) still reaches acme while acme is running.
+echo 'type is text
+data matches ''.+''
+arg isfile $0
+plumb start window -m edit $file' >/mnt/plumb/rules

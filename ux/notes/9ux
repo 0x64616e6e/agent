@@ -1,0 +1,5 @@
+This project is 9/UX, the desktop the user is running: a Macintosh-style environment for 9front, MIT licence, https://github.com/progrium/9ux
+README.md and docs/ explain it. libux is the C toolkit, uxd serves the UI as files, rio is its window manager, desktop is the Finder-like shell, apps has programs, web/boot.rc starts it all.
+It is a git repository, started from upstream commit a84ddd4. See git/log -s and git/diff first; commit each finished step with git/commit -m 'why' file. To undo what isn't committed: git/revert file. To take back the last commit's change: git/revert -c 'HEAD^' file, then commit that, then mk again.
+Build with mk in the folder you changed; mk in libux first if you changed that. Binaries are run from this folder, so there is nothing to install. The user sees changes to an app when they reopen it, and to rio, uxd or desktop after a restart. You cannot see the screen: say what the user should look at.
+A broken rio or uxd means no desktop at the next start, so keep a copy of a working binary beside it before you replace it (cp 6.out 6.out.good), and say so.

@@ -1,0 +1,11 @@
+</$objtype/mkfile
+UX=/usr/glenda/9ux
+
+TARG=agentwin
+OFILES=agentwin.$O
+HFILES=$UX/libux/ux.h
+LIB=$UX/libux/libux.a$O
+CFLAGS=$CFLAGS -I$UX/libux
+BIN=/sys/lib/agent
+
+</sys/src/cmd/mkone

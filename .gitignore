@@ -1,0 +1,5 @@
+# the built server, and where packages go
+/llmfs
+/share
+*.[05678]
+[05678].out
