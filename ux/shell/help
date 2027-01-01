@@ -1,0 +1,93 @@
+#!/bin/rc
+# help: how to do everyday things.
+#	help		the list
+#	help keys	the keys of the shell window
+#	help NAME	the manual page of a command
+rfork e
+switch($1){
+case ''
+	cat <<'!'
+FILES
+	ls			what's in this folder
+	ls -l			... with sizes and dates
+	cd docs			go into the folder docs
+	cd ..			go to the folder above
+	cd			go home
+	pwd			which folder is this?
+	cat notes.txt		show a file
+	edit notes.txt		change a file, or make a new one
+	cp old new		copy a file
+	dircp old new		copy a folder (make new first)
+	mv old new		rename or move
+	rm notes.txt		delete a file (there is no undo)
+	rm -r docs		delete a folder and all that's in it
+	mkdir docs		make a folder
+	grep word *.txt		find a word in files
+	du -a | grep word	find files by name
+
+PROGRAMS
+	ps			what's running
+	kill name | rc		stop a program by name
+	name &			run one and carry on typing
+	window name		run one in a new window
+
+THIS COMPUTER
+	df			room left on the disk
+	date			the date and time
+	ip/ping 9front.org	is the network working?
+	shutdown		turn the computer off
+
+NOT AS ON UNIX
+	sed 10q file		is head
+	tail -f file		is the same
+	echo 'it''s'		two quotes inside quotes make one
+	cmd >[2=1]		is 2>&1
+	cmd >[2]/dev/null	is 2>/dev/null
+	x=5; echo $x		is the same; no spaces around =
+	`{cmd}			is $(cmd)
+
+MORE
+	help keys		the keys of the shell window
+	help ls			the manual page of ls
+	lookman word		which manual pages mention a word?
+!
+case keys
+	cat <<'!'
+TYPING
+	Up, Down		earlier commands; type a few letters first
+				to see only those that start with them
+	Tab			finish a command or a file name; if there are
+				several, show them
+	Enter			run it
+	Ctrl+U			clear what's typed
+	Ctrl+W			delete a word
+	Home, End		start and end of what's typed
+	Ctrl+Left, Ctrl+Right	move by a word
+
+COPYING
+	Shift+arrows		select (or drag with the mouse)
+	Ctrl+C			copy what's selected
+	Ctrl+V			paste
+
+PROGRAMS
+	Ctrl+C			stop the program, if nothing is selected
+	Ctrl+D			end what you type to a program; at an empty
+				line, close the window
+
+THE WINDOW
+	PageUp, PageDown	look back (or the mouse wheel)
+	Ctrl+L			clear the window
+
+A command that starts with a space isn't remembered.
+The others are kept in $home/lib/shell.history.
+!
+case *
+	f=/sys/man/[1-8]/$1
+	if(test -e $f(1)) man $1
+	if not {
+		echo There is no manual page called $1. These mention it:
+		echo
+		lookman $* | sed 20q
+	}
+}
+exit ''

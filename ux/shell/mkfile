@@ -1,0 +1,6 @@
+</$objtype/mkfile
+
+TARG=shell shutdown df
+BIN=/$objtype/bin
+
+</sys/src/cmd/mkmany

@@ -41,6 +41,28 @@ fn repo { # folder message
 		status=''
 	}
 }
+# build the desktop with Shut Down in its menu; if that fails, change nothing
+fn menu {
+	d=$h/9ux/rio
+	b=/tmp/rio.$pid
+	mkdir -p $b
+	awk -f ux/menu.awk $d/uxbar.c >$b/uxbar.c || exit awk
+	cp $d/uxbar.c $b/before.c
+	cp $b/uxbar.c $d/uxbar.c
+	cd $d
+	# the desktop runs from this file, so it's moved, not written over
+	old=()
+	for(i in ?.out) if(test -f $i){ mv $i $i.old.$pid; old=$i }
+	if(mk >$b/out >[2=1] && test -f ?.out){
+		rm -rf $b
+		repo $h/9ux 'Shut Down in the desktop''s menu'
+		exit ''
+	}
+	cat $b/out
+	cp $b/before.c uxbar.c
+	if(! ~ $#old 0) mv $old.old.$pid $old
+	exit mk
+}
 if(! ~ $here $src){
 	mkdir -p $src
 	if(test -d $src/.git) repo $src 'work in the VM, before an update'
@@ -61,6 +83,16 @@ cp ux/edit/edit.c ux/edit/mkfile $b
 @{ cd $b && mk } >$b/out >[2=1] || { cat $b/out; fatal 'can''t build the editor' }
 put $b/?.out /$objtype/bin/edit
 rm -rf $b
+# the shell window, Shut Down and help, which need only 9front too
+b=/tmp/shell.$pid
+mkdir -p $b
+cp ux/shell/* $b
+@{ cd $b && mk all } >$b/out >[2=1] || { cat $b/out; fatal 'can''t build the shell' }
+put $b/?.shell /$objtype/bin/shell
+put $b/?.shutdown /$objtype/bin/shutdown
+put $b/?.df /$objtype/bin/df
+put $b/help /rc/bin/help
+rm -rf $b
 if(test -d $h/9ux/libux){
 	# the window is built here, against the 9/UX you have
 	b=/tmp/agentwin.$pid
@@ -75,8 +107,13 @@ if(test -d $h/9ux/libux){
 	cp ux/9ux /rc/bin/9ux
 	chmod +x /rc/bin/9ux
 	if(! test -d $h/9ux/.git) repo $h/9ux '9/UX as installed, from upstream a84ddd4'
+	# Shut Down, in the desktop's own menu
+	if(! grep -s rio.halt $h/9ux/rio/uxbar.c){
+		repo $h/9ux 'work in the VM, before Shut Down was added'
+		@{ menu } || echo install: the desktop''s menu is as it was, without Shut Down. The Applications folder has it.
+	}
 }
 if(! ~ $here $src)
-	for(i in $lib/agentwin $lib/front.rc /rc/bin/agent /rc/bin/9ux /$objtype/bin/llmfs /$objtype/bin/edit)
+	for(i in $lib/agentwin $lib/front.rc /rc/bin/agent /rc/bin/9ux /$objtype/bin/llmfs /$objtype/bin/edit /$objtype/bin/shell)
 		if(test -f $i) cp $i $lib/good
 echo installed

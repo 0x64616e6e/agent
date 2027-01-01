@@ -7,6 +7,10 @@ share=${1:-share}
 mkdir -p "$share"
 # the text editor is a project of its own; take its newest version
 if [ -f ../editor/edit.c ]; then cp ../editor/edit.c ../editor/mkfile ux/edit/; fi
+if [ -f ../shell/shell.c ]; then
+	mkdir -p ux/shell
+	cp ../shell/shell.c ../shell/shutdown.c ../shell/df.c ../shell/help ../shell/mkfile ux/shell/
+fi
 GOOS=plan9 GOARCH=${GOARCH:-amd64} go build -trimpath -buildvcs=false -o llmfs .
 tar czf "$share/agent.tgz.new" --owner=0 --group=0 --exclude='*.6' --exclude='*.out' \
 	llmfs agent AGENTS.md LICENSE README.md .gitignore *.go go.mod go.sum vendor ux

@@ -6,6 +6,10 @@ This is the assistant you are talking to. Read README.md first.
   `ux/front.rc` are its window. The `.go` files are `llmfs`.
 - `ux/edit/edit.c` is the user's text editor, a libdraw program that uses
   nothing from 9/UX. Build it with `cd ux/edit && mk install`.
+- `ux/shell` has the user's shell window (`shell.c`), `shutdown.c` and `help`,
+  also free of 9/UX. The window shows no key hints: keys go in `help keys`.
+  Build with `cd ux/shell && mk all`, and move a running program aside before
+  putting a new one in its place.
 - rc, not sh: single quotes, `>[2=1]`, `` `{cmd} ``. No head, find, sed -i,
   python or bash.
 - Read little: grep -n, then sed -n 'a,bp'.

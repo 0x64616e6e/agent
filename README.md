@@ -21,7 +21,7 @@ cost money. A practice model with made-up answers is free and needs neither.
 
 - This is young software, tested on amd64 in a QEMU virtual machine. Nobody has
   audited it. Use a VM, and keep a copy of its disk.
-- Shut 9front down with `fshalt`. Switching a VM off while it writes can damage
+- Shut 9front down with `shutdown` (or `fshalt`). Switching a VM off while it writes can damage
   its disk.
 - What you type, and what commands print, is sent to the model's provider. Keep
   it away from secrets.
@@ -57,7 +57,9 @@ running already.
 The installer puts programs in `/$objtype/bin` and `/rc/bin`, the rest in
 `/sys/lib/agent`, and a copy of the source in `/usr/glenda/src/agent`, so that
 the agent can work on itself. It also installs
-[edit](https://github.com/0x64616e6e/edit), a small text editor.
+[edit](https://github.com/0x64616e6e/edit), a small text editor, and
+[shell](https://github.com/0x64616e6e/shell), a shell window with history and
+completion that comes with the commands `shutdown`, `df` and `help`.
 
 If 9/UX is built in `/usr/glenda/9ux`, it also builds the Agent window and
 installs a `9ux` command. `9ux` starts the desktop on the machine's own screen
@@ -330,6 +332,8 @@ Models:
 | `ux/9ux`, `ux/install` | the `9ux` command, and the installer |
 | `ux/pack`, `ux/agentupdate` | packing on the host, updating in the VM |
 | `ux/give` | hands the package to the VM |
+| `ux/shell` | the shell window, `shutdown`, `df` and `help` |
+| `ux/menu.awk` | adds Shut Down to the menu in 9/UX's `rio` |
 | `ux/session.rc`, `ux/edit` | opening files in the text editor, and the editor |
 | `ux/notes` | what the agent is told about each project |
 | `conv.go` | what a conversation does |

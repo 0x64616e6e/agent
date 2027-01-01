@@ -1,0 +1,5 @@
+#!/bin/rc
+# A shell that's pleasant to type in; `help keys` lists its keys.
+# (New, in the desktop's own menu, still opens a plain one.)
+cd $home
+exec shell

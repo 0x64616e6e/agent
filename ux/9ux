@@ -1,6 +1,6 @@
 #!/bin/rc
 # 9ux: start the 9/UX desktop on the VM's own screen.
-#	9ux		start it; type fshalt in its Shell to shut down
+#	9ux		start it; choose Shut Down in its menu to stop
 #	9ux -b on|off	start it by itself when the VM starts, or stop doing that
 # The programs are in /usr/glenda/9ux.
 rfork n
@@ -49,14 +49,16 @@ if(test -d /sys/lib/agent){
 	}
 	if(! test -e /srv/llm){
 		# nothing runs yet, so what updates moved aside can go
-		rm -f /$cputype/bin/llmfs.old.* /$cputype/bin/edit.old.* /sys/lib/agent/agentwin.old.*
+		rm -f /$cputype/bin/^(llmfs edit shell shutdown df)^.old.* /rc/bin/help.old.* /sys/lib/agent/agentwin.old.* $h/9ux/rio/?.out.old.*
 		llmfs
 	}
 	if(! test -e /mnt/llm/clone) mount /srv/llm /mnt/llm
 	apps=/tmp/9uxapps
 	mkdir -p $apps $h/play
-	bind /sys/lib/agent/apps $apps
-	bind -a /9ux/web/apps $apps
+	# ours, then 9/UX's own that ours don't replace
+	rm -f $apps/*
+	for(i in `{ls -p /9ux/web/apps}) if(! test -e /sys/lib/agent/apps/$i) cp /9ux/web/apps/$i $apps
+	bind -b /sys/lib/agent/apps $apps
 	apps=(-a $apps)
 	# text files open in edit
 	if(test -x /$cputype/bin/edit){
