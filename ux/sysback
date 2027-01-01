@@ -1,0 +1,29 @@
+#!/bin/rc
+# sysback: put 9front's source back to the version this system was built from.
+# sysupdate brings newer source but builds nothing. Until all of it is built and
+# installed, a new kernel too, programs can't be compiled: the source and the
+# libraries don't fit together. This undoes it. The newer source is kept as the
+# branch `newest'.
+rfork en
+fn fatal { echo sysback: $* >[1=2]; exit fatal }
+if(! test -d /.git) bind -ac /dist/9front / >[2]/dev/null
+cd /
+if(! test -d .git) fatal 'there is no source repository in /dist/9front'
+if(! ~ `{git/branch} heads/front) fatal the source is on branch `{git/branch}^. Finish with that first: cd /, then git/branch front
+was=`{git/query remotes/origin/front}
+now=`{git/query heads/front}
+if(! ~ $#was 1 || ! ~ $#now 1) fatal 'can''t tell which version this system was built from'
+if(~ $was $now){
+	echo The source is already the version this system was built from.
+	exit ''
+}
+if(git/diff -s | grep -s '^[AM]') fatal 'there are changes that aren''t committed; see them with: cd /; git/diff'
+echo $now >.git/refs/heads/newest || fatal 'can''t write in the repository'
+echo Putting the source back. This takes a minute.
+git/branch -n -b remotes/origin/front sysback >/dev/null || fatal 'can''t put it back'
+echo $was >.git/refs/heads/front
+git/branch front >/dev/null || fatal 'can''t go back to the branch front'
+git/branch -r sysback >[2]/dev/null
+if(! ~ `{git/query heads/front} $was) fatal 'it didn''t work; nothing is lost, the newer source is the branch newest'
+echo Done. The source fits this system again.
+exit ''

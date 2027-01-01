@@ -44,7 +44,7 @@ fn repo { # folder message
 # build the desktop with Shut Down in its menu; if that fails, change nothing
 fn menu {
 	d=$h/9ux/rio
-	b=/tmp/rio.$pid
+	b=$b/rio
 	mkdir -p $b
 	awk -f ux/menu.awk $d/uxbar.c >$b/uxbar.c || exit awk
 	cp $d/uxbar.c $b/before.c
@@ -54,7 +54,6 @@ fn menu {
 	old=()
 	for(i in ?.out) if(test -f $i){ mv $i $i.old.$pid; old=$i }
 	if(mk >$b/out >[2=1] && test -f ?.out){
-		rm -rf $b
 		repo $h/9ux 'Shut Down in the desktop''s menu'
 		exit ''
 	}
@@ -63,6 +62,33 @@ fn menu {
 	if(! ~ $#old 0) mv $old.old.$pid $old
 	exit mk
 }
+# undoes sysupdate; see it for why
+put ux/sysback /rc/bin/sysback
+
+# Build everything before changing anything, so that if something can't be
+# built, what's installed stays as it is. edit and the shell need only 9front;
+# the agent's window is built against the 9/UX you have.
+b=/tmp/build.$pid
+fn sigexit { rm -rf $b }
+mkdir -p $b/edit $b/shell $b/win
+cp ux/edit/edit.c ux/edit/mkfile $b/edit
+cp ux/shell/* $b/shell
+cp ux/agentwin.c ux/mkfile $b/win
+fn build { # folder what target
+	@{ cd $b/$1 && mk $3 } >$b/out >[2=1] || {
+		if(grep -s 'incompatible type signatures' $b/out) fatal 'nothing was changed.
+9front''s source is newer than the system you run, as it is after sysupdate,
+so programs can''t be built. To put the source back, type:
+	sysback
+Then run this again.'
+		cat $b/out
+		fatal 'can''t build' $2^. Nothing was changed.
+	}
+}
+build edit 'the editor'
+build shell 'the shell' all
+if(test -d $h/9ux/libux) build win 'the agent''s window'
+
 if(! ~ $here $src){
 	mkdir -p $src
 	if(test -d $src/.git) repo $src 'work in the VM, before an update'
@@ -78,33 +104,15 @@ put ux/update /rc/bin/update
 # its old name; it may be what's running this, so 9ux removes it later
 if(test -f /rc/bin/agentupdate) mv /rc/bin/agentupdate /rc/bin/agentupdate.old.$pid
 cp ux/notes/* $lib/notes
-# the text editor, which needs only 9front
-b=/tmp/edit.$pid
-mkdir -p $b
-cp ux/edit/edit.c ux/edit/mkfile $b
-@{ cd $b && mk } >$b/out >[2=1] || { cat $b/out; fatal 'can''t build the editor' }
-put $b/?.out /$objtype/bin/edit
-rm -rf $b
-# the shell window, Shut Down and help, which need only 9front too
-b=/tmp/shell.$pid
-mkdir -p $b
-cp ux/shell/* $b
-@{ cd $b && mk all } >$b/out >[2=1] || { cat $b/out; fatal 'can''t build the shell' }
-put $b/?.shell /$objtype/bin/shell
-put $b/?.shutdown /$objtype/bin/shutdown
-put $b/?.df /$objtype/bin/df
-put $b/help /rc/bin/help
-rm -rf $b
+put $b/edit/?.out /$objtype/bin/edit
+put $b/shell/?.shell /$objtype/bin/shell
+put $b/shell/?.shutdown /$objtype/bin/shutdown
+put $b/shell/?.df /$objtype/bin/df
+put $b/shell/help /rc/bin/help
 if(test -d $h/9ux/libux){
-	# the window is built here, against the 9/UX you have
-	b=/tmp/agentwin.$pid
-	mkdir -p $b
-	cp ux/agentwin.c ux/mkfile $b
-	@{ cd $b && mk } >$b/out >[2=1] || { cat $b/out; fatal 'can''t build the window' }
-	put $b/?.out $lib/agentwin
+	put $b/win/?.out $lib/agentwin
 	cp ux/front.rc ux/session.rc $lib && cp ux/apps/* $lib/apps || fatal 'can''t copy the window'
 	chmod +x $lib/apps/*
-	rm -rf $b
 	if(test -f /rc/bin/9ux && ! test -f /rc/bin/9ux.old) cp /rc/bin/9ux /rc/bin/9ux.old
 	cp ux/9ux /rc/bin/9ux
 	chmod +x /rc/bin/9ux
@@ -112,7 +120,7 @@ if(test -d $h/9ux/libux){
 	# Shut Down, in the desktop's own menu
 	if(! grep -s rio.halt $h/9ux/rio/uxbar.c){
 		repo $h/9ux 'work in the VM, before Shut Down was added'
-		@{ menu } || echo install: the desktop''s menu is as it was, without Shut Down. The Applications folder has it.
+		@{ menu } || echo 'install: the desktop''s menu is as it was, without Shut Down. The Applications folder has it.'
 	}
 }
 if(! ~ $here $src)

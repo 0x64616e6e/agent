@@ -86,6 +86,10 @@ guestfwd=tcp:10.0.2.100:80-cmd:/path/to/agent/ux/give
 
 Programs that are running keep running; `llmfs` changes after a restart.
 
+If `update` says that 9front's source is newer than the system, `sysupdate` was
+run without building everything afterwards. `sysback` puts the source back to the
+version the system was built from, and keeps the newer one as the branch `newest`.
+
 Run `ux/pack` after each change. What was changed in the VM's own copy is
 committed there first, then replaced. `update go` fetches a Go built for
 Plan 9 from `share/go.tgz`, if you put one there.
@@ -333,6 +337,7 @@ Models:
 | `ux/pack`, `ux/update` | packing on the host, updating in the VM |
 | `ux/give` | hands the package to the VM |
 | `ux/shell` | the shell window, `shutdown`, `df` and `help` |
+| `ux/sysback` | undoes `sysupdate`, when nothing was built after it |
 | `ux/menu.awk` | adds Shut Down to the menu in 9/UX's `rio` |
 | `ux/session.rc`, `ux/edit` | opening files in the text editor, and the editor |
 | `ux/notes` | what the agent is told about each project |

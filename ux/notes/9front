@@ -10,3 +10,4 @@ To undo before committing: git/revert sys/man/1/tail
 Read style(6), and the code around what you change: match it. Prefer the smallest change that fixes the problem. Build with mk in the program's folder and test ./6.out before mk install. Never mk install in /sys/src/9 or touch the 9fat partition; a new kernel is for the user to install.
 New features need their manual page changed too (/sys/man).
 Patches go by mail to 9front@9front.org, sent by the user, never by you. The user must understand and stand behind each one, and should say that an AI helped write it; the project may not want such patches, so they should ask on the list first.
+sysupdate brings newer source and builds nothing; after it nothing that draws can be compiled ('incompatible type signatures'). sysback, run by the user, undoes that. Don't run sysupdate yourself.
