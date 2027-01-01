@@ -1,25 +1,55 @@
 #!/bin/rc
-# update: install the newest agent, edit and shell, as ux/pack packed them on
-# the VM's host. 9front itself is updated with sysupdate.
-#	update go	# the Go compiler, to rebuild llmfs here; 220 MB
-# QEMU answers this address with the package; see README.md.
+# update: install the newest agent, edit and shell.
+#	update		from GitHub
+#	update laptop	from the computer that runs this VM, as ux/pack packed them
+#	update system	9front itself, to its newest version, and 9/UX with it
+#	update undo	go back to the system before that
+#	update go	the Go compiler, from the laptop, to rebuild llmfs here; 220 MB
 rfork en
-url=http://10.0.2.100/agent.tgz
+github=https://github.com/0x64616e6e/agent/releases/latest/download/agent.tgz
+# QEMU answers this address; see README.md
+laptop=http://10.0.2.100
 t=/tmp/update.$pid
+lib=/sys/lib/agent
 fn sigexit { rm -rf $t }
 fn fatal { echo update: $* >[1=2]; exit fatal }
-mkdir -p $t/new
+fn usage { echo usage: 'update [ laptop | system | undo | go ]' >[1=2]; exit usage }
+if(! ~ $#* 0 1) usage
 if(! test -e /mnt/web/clone) webfs
-if(~ $1 go){
+switch($1){
+case ''
+	if(! ~ $objtype amd64) fatal 'the package on GitHub is for amd64; build your own, see README.md'
+	mkdir -p $t/new
+	# llmfs checks that it's GitHub that answers; hget doesn't
+	llmfs -get $github >$t/agent.tgz || fatal 'can''t get it from GitHub. Is the network working? Nothing was changed.'
+case laptop
+	mkdir -p $t/new
+	hget $laptop/agent.tgz >$t/agent.tgz || fatal 'can''t get the package: run ux/pack on the laptop, and start QEMU as README.md says'
+case system undo
+	exec rc $lib/upgrade $1
+case go
 	mkdir -p /usr/glenda/go && cd /usr/glenda/go || fatal 'can''t make /usr/glenda/go'
-	hget http://10.0.2.100/go.tgz | tar xz
-	if(! test -x bin/go) fatal 'can''t get Go: is go.tgz in the share folder on the host?'
+	hget $laptop/go.tgz | tar xz
+	if(! test -x bin/go) fatal 'can''t get Go: is go.tgz in the share folder on the laptop?'
 	echo Go is in /usr/glenda/go
 	exit ''
+case *
+	usage
 }
-hget $url >$t/agent.tgz || fatal 'can''t get the package: run ux/pack on the host, and start QEMU as README.md says'
-cd $t/new && tar xzf $t/agent.tgz || fatal the package is damaged
+cd $t/new && tar xzf $t/agent.tgz || fatal 'the package is damaged; nothing was changed'
+new=`{cat ux/version >[2]/dev/null}
+old=`{cat $lib/version >[2]/dev/null}
+if(~ $1 '' && ~ $#new 1 && ~ $#old 1){
+	if(~ $new $old){
+		echo You have the newest version, $old^.
+		exit ''
+	}
+	if(~ `{echo $new $old | awk '{print ($1 < $2)}'} 1){
+		echo You have $old^, which is newer than $new on GitHub. Nothing was changed.
+		exit ''
+	}
+}
 rc ux/install || fatal not installed
-echo 'To use the new versions, close the Agent, Edit and Shell
-windows and open them again. The agent''s server and the
-desktop change after a restart.'
+echo Version $new^. To use it, close the Agent, Edit and Shell
+echo 'windows and open them again. The agent''s server and the'
+echo 'desktop change after a restart.'

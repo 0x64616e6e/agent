@@ -1,0 +1,14 @@
+#!/bin/sh
+# Publish what's committed and pushed as a release on GitHub, where the update
+# command finds it.	ux/release
+set -e
+cd "$(dirname "$0")/.."
+t=$(mktemp -d)
+trap 'rm -rf "$t"' EXIT
+ux/pack "$t" >/dev/null
+if [ -n "$(git status --porcelain)" ]; then echo "commit this first:"; git status --short; exit 1; fi
+git fetch -q
+if [ "$(git rev-parse HEAD)" != "$(git rev-parse @{u})" ]; then echo "push first"; exit 1; fi
+v=$(cat ux/version)
+gh release create "$v" "$t/agent.tgz" --target "$(git rev-parse HEAD)" --title "$v" \
+	--notes "For 9front on amd64. In 9front, type \`update\`. To install it for the first time, see README.md."

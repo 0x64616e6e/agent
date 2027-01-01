@@ -10,7 +10,9 @@ if(! test -d /.git) bind -ac /dist/9front / >[2]/dev/null
 cd /
 if(! test -d .git) fatal 'there is no source repository in /dist/9front'
 if(! ~ `{git/branch} heads/front) fatal the source is on branch `{git/branch}^. Finish with that first: cd /, then git/branch front
-was=`{git/query remotes/origin/front}
+# update system notes what it built; before that, it's what was installed
+if(test -f /sys/lib/agent/built) was=`{cat /sys/lib/agent/built}
+if not was=`{git/query remotes/origin/front}
 now=`{git/query heads/front}
 if(! ~ $#was 1 || ! ~ $#now 1) fatal 'can''t tell which version this system was built from'
 if(~ $was $now){
@@ -20,7 +22,7 @@ if(~ $was $now){
 if(git/diff -s | grep -s '^[AM]') fatal 'there are changes that aren''t committed; see them with: cd /; git/diff'
 echo $now >.git/refs/heads/newest || fatal 'can''t write in the repository'
 echo Putting the source back. This takes a minute.
-git/branch -n -b remotes/origin/front sysback >/dev/null || fatal 'can''t put it back'
+git/branch -n -b $was sysback >/dev/null || fatal 'can''t put it back'
 echo $was >.git/refs/heads/front
 git/branch front >/dev/null || fatal 'can''t go back to the branch front'
 git/branch -r sysback >[2]/dev/null

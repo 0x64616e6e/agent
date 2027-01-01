@@ -19,9 +19,13 @@ func run(args []string) error {
 	mtpt := fl.String("m", "/mnt/llm", "where to mount")
 	name := fl.String("s", "llm", "name in /srv")
 	fg := fl.Bool("f", false, "stay in the foreground")
+	from := fl.String("get", "", "write what's at this https address to standard output, and stop")
 	fl.Parse(args)
 	if fl.NArg() > 0 {
 		return fmt.Errorf("unexpected argument: %s", fl.Arg(0))
+	}
+	if *from != "" {
+		return get(*from, os.Stdout)
 	}
 	if *fg {
 		return serve(*name, *mtpt)

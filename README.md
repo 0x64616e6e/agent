@@ -74,25 +74,36 @@ mkdir -p $home/play
 agent -m fake-tool $home/play
 ```
 
-### Updating a QEMU VM
+### Updating
 
-Agent > Update from Laptop, or `update`, fetches the newest package from
-the computer that runs the VM. For that, add this to QEMU's `-nic user,...`
-option, with the full path of `ux/give`:
+| Type | To get |
+|---|---|
+| `update` | the newest release of agent, edit and shell, from GitHub; also Agent > Update |
+| `update laptop` | the same from the computer that runs the VM, to try things out first |
+| `update system` | the newest 9front, with 9/UX rebuilt on it |
+| `update undo` | the system before the last `update system` |
+| `update go` | a Go built for Plan 9, from `share/go.tgz` on the laptop, if you put one there |
+
+Programs that are running keep running; `llmfs` changes after a restart. What
+was changed in the VM's own copy is committed there first, then replaced.
+`update` checks that it's GitHub that answers, with the certificates in `llmfs`.
+
+`update laptop` takes what `ux/pack` packed. It needs this in QEMU's
+`-nic user,...` option, with the full path of `ux/give`:
 
 ```
 guestfwd=tcp:10.0.2.100:80-cmd:/path/to/agent/ux/give
 ```
 
-Programs that are running keep running; `llmfs` changes after a restart.
+`update system` builds everything in a copy, and puts it in place only when all
+of it is built. The old system and kernel stay on the disk for `update undo`.
+Copy the VM's disk file first all the same: `undo` needs a system that starts.
 
-If `update` says that 9front's source is newer than the system, `sysupdate` was
-run without building everything afterwards. `sysback` puts the source back to the
-version the system was built from, and keeps the newer one as the branch `newest`.
+9front's own `sysupdate` brings newer source and builds nothing, and then
+programs can't be compiled. Finish it with `update system`, or put the source
+back with `sysback`, which keeps the newer one as the branch `newest`.
 
-Run `ux/pack` after each change. What was changed in the VM's own copy is
-committed there first, then replaced. `update go` fetches a Go built for
-Plan 9 from `share/go.tgz`, if you put one there.
+`ux/release` publishes what's committed and pushed as a new release.
 
 ## Using DeepSeek
 
@@ -337,6 +348,8 @@ Models:
 | `ux/pack`, `ux/update` | packing on the host, updating in the VM |
 | `ux/give` | hands the package to the VM |
 | `ux/shell` | the shell window, `shutdown`, `df` and `help` |
+| `ux/upgrade` | what `update system` and `update undo` run |
+| `ux/release` | publishes a release on GitHub |
 | `ux/sysback` | undoes `sysupdate`, when nothing was built after it |
 | `ux/menu.awk` | adds Shut Down to the menu in 9/UX's `rio` |
 | `ux/session.rc`, `ux/edit` | opening files in the text editor, and the editor |

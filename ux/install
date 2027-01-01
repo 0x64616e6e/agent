@@ -78,9 +78,9 @@ fn build { # folder what target
 	@{ cd $b/$1 && mk $3 } >$b/out >[2=1] || {
 		if(grep -s 'incompatible type signatures' $b/out) fatal 'nothing was changed.
 9front''s source is newer than the system you run, as it is after sysupdate,
-so programs can''t be built. To put the source back, type:
-	sysback
-Then run this again.'
+so programs can''t be built. Type one of these, then run this again:
+	sysback		put the source back
+	update system	bring the whole system up to date with it'
 		cat $b/out
 		fatal 'can''t build' $2^. Nothing was changed.
 	}
@@ -104,6 +104,8 @@ put ux/update /rc/bin/update
 # its old name; it may be what's running this, so 9ux removes it later
 if(test -f /rc/bin/agentupdate) mv /rc/bin/agentupdate /rc/bin/agentupdate.old.$pid
 cp ux/notes/* $lib/notes
+cp ux/upgrade $lib/upgrade
+if(test -f ux/version) cp ux/version $lib/version
 put $b/edit/?.out /$objtype/bin/edit
 put $b/shell/?.shell /$objtype/bin/shell
 put $b/shell/?.shutdown /$objtype/bin/shutdown

@@ -12,7 +12,8 @@ if [ -f ../shell/shell.c ]; then
 	cp ../shell/shell.c ../shell/shutdown.c ../shell/df.c ../shell/help ../shell/mkfile ux/shell/
 fi
 GOOS=plan9 GOARCH=${GOARCH:-amd64} go build -trimpath -buildvcs=false -o llmfs .
+date -u +%Y%m%d%H%M >ux/version
 tar czf "$share/agent.tgz.new" --owner=0 --group=0 --exclude='*.6' --exclude='*.out' \
 	llmfs agent AGENTS.md LICENSE README.md .gitignore *.go go.mod go.sum vendor ux
 mv "$share/agent.tgz.new" "$share/agent.tgz"
-echo "packed: in the VM, choose Agent > Update from Laptop"
+echo "packed version $(cat ux/version): in the VM, type: update laptop"

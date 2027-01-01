@@ -1,0 +1,151 @@
+#!/bin/rc
+# upgrade: what `update system' and `update undo' run.
+# 9front's source is brought up to date, then everything is built in a copy of
+# /amd64 and of acme's programs, and 9/UX in a copy of its folder. Only when all of it is built do the
+# copies take the place of the old ones, which are kept, with the old kernel, to
+# go back to. If anything fails before that, the source is put back too.
+rfork en
+lib=/sys/lib/agent
+h=/usr/glenda
+d=/n/upgrade
+# the folders it replaces, by their place on the disk, where nothing is mounted over them
+all=($d/amd64 $d/acme/bin/amd64)
+if(test -d $h/9ux/libux) all=($all $d$h/9ux)
+log=$lib/upgrade.log
+fat=/n/9fat
+fn fatal { echo update: $* >[1=2]; exit fatal }
+fn say { if(~ $#stopped 1) failed; echo $*; echo '### ' $* `{date} >>$log }
+fn failed {
+	if(~ $#stopped 1) *='stopped.'
+	echo
+	echo 'The last lines of '$log':'
+	tail -12 $log | sed 's/^/	/'
+	echo Putting things back.
+	cd /
+	fn sigint sighup {}
+	unmount $d/amd64.new /amd64 >[2]/dev/null
+	unmount $d/acme/bin/amd64.new /acme/bin/amd64 >[2]/dev/null
+	rm -rf $d/amd64.new $d/acme/bin/amd64.new $h/9ux.new
+	@{ cd /sys/src && mk clean } >/dev/null >[2=1]
+	rc /bin/sysback || fatal $* 'The system is as it was, but its source isn''t; type sysback.'
+	fatal $* The system is as it was.
+}
+fn ask {
+	echo -n $* 'Type yes to go on: '
+	if(! ~ `{read} yes){ echo Nothing was changed.; exit '' }
+}
+# put each folder's copy, and the kernel's, in place, and keep what was there
+fn swap { # out in
+	for(i in $all $fat/9pc64)
+		if(! mv $i $i.$1 || ! mv $i.$2 $i){
+			echo 'update: can''t put '$i' in place' >[1=2]
+			for(j in $all $fat/9pc64) if(test -e $j.$1){
+				if(test -e $j) mv $j $j.$2
+				mv $j.$1 $j
+			}
+			exit swap
+		}
+	# the last ! left it set
+	status=''
+}
+fn fatmount { 9fs 9fat >/dev/null >[2=1]; test -f $fat/9pc64 || fatal 'can''t find the kernel 9pc64 on the boot partition' }
+
+if(! ~ $objtype amd64) fatal this knows only amd64
+if(test -e /srv/upgraded) fatal 'restart first: type shutdown, then R'
+if(test -e /srv/upgrading) fatal 'another upgrade is running. If you''re sure there isn''t: rm /srv/upgrading'
+fn sigexit { rm -f /srv/upgrading }
+fn sigint sighup { exit interrupted }
+echo 0 >/srv/upgrading </dev/null
+if(! test -d /.git) bind -ac /dist/9front / >[2]/dev/null
+cd /
+if(! test -d .git) fatal 'there is no source repository in /dist/9front'
+mount -c /srv/boot $d >[2]/dev/null || { mkdir -p $d >[2]/dev/null; mount -c /srv/boot $d } || fatal 'can''t mount the disk'
+fatmount
+
+if(~ $1 undo){
+	if(! test -d $d/amd64.old || ! test -f $lib/built.old || ! test -f $fat/9pc64.old) fatal 'there is no upgrade to undo'
+	ask 'This goes back to the system before the last upgrade.'
+	# 9/UX may have been installed after the upgrade
+	if(! test -d $d$h/9ux.old) all=($d/amd64 $d/acme/bin/amd64)
+	fn sigint sighup {}
+	rm -rf $all^.undone $fat/9pc64.undone
+	@{ swap undone old } || fatal 'The upgrade is still in place.'
+	rm -f $fat/9pc64.undone
+	mv $lib/built.old $lib/built
+	rc /bin/sysback
+	echo 0 >/srv/upgraded </dev/null
+	echo 'Done. Restart now: type shutdown, then R.'
+	exit ''
+}
+
+if(! ~ `{git/branch} heads/front) fatal the source is on branch `{git/branch}^. Finish with that first: cd /, then git/branch front
+if(git/diff -s | grep -s '^[AM]') fatal 'there are changes to 9front''s source that aren''t committed; see them with: cd /; git/diff'
+free=`{df >[2]/dev/null | awk '$3=="GB"{print int($2*1024)} $3=="MB"{print int($2)}' | sed 1q}
+if(~ $#free 1 && test $free -lt 1000) fatal 'this needs 1 GB of free disk; type df to see what there is'
+echo 'This brings 9front to its newest version. It takes a few minutes.
+Before you start, shut the VM down and copy its disk file on the laptop.
+"update undo" can go back too, but only if the system still starts.'
+ask
+
+echo >$log
+if(! test -f $lib/built) git/query remotes/origin/front >$lib/built
+# Delete makes what's running fail, and that is when things are put back. The
+# scripts started from here inherit this, and must just stop.
+me=$pid
+fn sigint sighup {
+	if(! ~ $pid $me) exit interrupted
+	stopped=1
+	status=stopped
+}
+say Getting the newest source
+sysupdate >>$log >[2=1] || failed 'couldn''t get the source.'
+new=`{git/query heads/front}
+if(~ $new `{cat $lib/built}){
+	echo 9front is already the newest version.
+	exit ''
+}
+say Making a copy to build in
+rm -rf $d/^(amd64 acme/bin/amd64)^.^(new undone) $h/9ux.^(new undone)
+mkdir $d/amd64.new && dircp /amd64 $d/amd64.new >>$log >[2=1] || failed 'couldn''t copy /amd64.'
+mkdir $d/acme/bin/amd64.new && dircp /acme/bin/amd64 $d/acme/bin/amd64.new >>$log >[2=1] || failed 'couldn''t copy /acme/bin/amd64.'
+bind -c $d/amd64.new /amd64 && bind -c $d/acme/bin/amd64.new /acme/bin/amd64 || failed 'couldn''t use the copy.'
+NPROC=`{wc -l </dev/sysstat}
+say Building 9front
+. /sys/lib/rootstub >>$log >[2=1]
+@{ cd /sys/src && mk install } >>$log >[2=1] || failed '9front doesn''t build.'
+say Building the kernel
+@{ cd /sys/src/9/pc64 && mk install } >>$log >[2=1] || failed 'the kernel doesn''t build.'
+if(test -d $h/9ux/libux){
+	say Building 9/UX
+	mkdir $h/9ux.new && dircp $h/9ux $h/9ux.new >>$log >[2=1] || failed 'couldn''t copy 9/UX.'
+	@{
+		# its files name each other by these two paths
+		rfork n
+		bind $h/9ux.new $h/9ux && bind $h/9ux.new /9ux && cd $h/9ux || exit bind
+		for(i in rio libux libux/types/* uxd uxmeta resfs desktop apps/* clipd uxkit) rm -f $i/*.6 $i/*.a6 $i/6.*
+		mk all && test -f rio/6.out && test -f libux/libux.a6 && test -f desktop/6.desktop
+	} >>$log >[2=1] || failed '9/UX doesn''t build on the new 9front.'
+	# what the agent's window needs of both
+	@{
+		rfork n
+		rm -rf /tmp/upgrade.$pid && mkdir /tmp/upgrade.$pid && bind $h/9ux.new $h/9ux &&
+		cp $h/src/agent/ux/agentwin.c $h/src/agent/ux/mkfile /tmp/upgrade.$pid && cd /tmp/upgrade.$pid && mk
+	} >>$log >[2=1] || failed 'the Agent window doesn''t build on the new 9front.'
+	rm -rf /tmp/upgrade.$pid
+	@{ cd $h/9ux.new && test -d .git && git/commit -m 'built on a newer 9front' . } >>$log >[2=1]
+}
+say Cleaning up
+@{ cd /sys/src && mk clean; cd 9/pc64 && mk clean } >>$log >[2=1]
+
+say Putting it in place
+fn sigint sighup {}
+rm -rf $all^.old $fat/9pc64.old
+cp $d/amd64.new/9pc64 $fat/9pc64.new && cmp $d/amd64.new/9pc64 $fat/9pc64.new || { rm -f $fat/9pc64.new; failed 'couldn''t write the kernel.' }
+@{ swap old new } || { rm -f $fat/9pc64.new; failed 'the new system couldn''t be put in place.' }
+cp $lib/built $lib/built.old
+echo $new >$lib/built
+# gone after a restart, which is the point
+echo 0 >/srv/upgraded </dev/null
+say Done
+echo 'Restart now: type shutdown, then R.
+If something is wrong after that, type update undo.'

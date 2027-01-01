@@ -1128,7 +1128,7 @@ menus(void)
 	uxitem(m, "stop", "Stop", ".");
 	uxsep(m, "s2");
 	uxitem(m, "keys", "Settings...", "k");
-	uxitem(m, "update", "Update from Laptop", nil);
+	uxitem(m, "update", "Update", nil);
 }
 
 static void
