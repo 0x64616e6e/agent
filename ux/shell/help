@@ -51,6 +51,7 @@ MORE
 	help ls			the manual page of ls
 	lookman word		which manual pages mention a word?
 !
+	if(test -f /rc/bin/update) echo '	update			get the newest agent, edit and shell'
 case keys
 	cat <<'!'
 TYPING

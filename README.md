@@ -76,7 +76,7 @@ agent -m fake-tool $home/play
 
 ### Updating a QEMU VM
 
-Agent > Update from Laptop, or `agentupdate`, fetches the newest package from
+Agent > Update from Laptop, or `update`, fetches the newest package from
 the computer that runs the VM. For that, add this to QEMU's `-nic user,...`
 option, with the full path of `ux/give`:
 
@@ -87,7 +87,7 @@ guestfwd=tcp:10.0.2.100:80-cmd:/path/to/agent/ux/give
 Programs that are running keep running; `llmfs` changes after a restart.
 
 Run `ux/pack` after each change. What was changed in the VM's own copy is
-committed there first, then replaced. `agentupdate go` fetches a Go built for
+committed there first, then replaced. `update go` fetches a Go built for
 Plan 9 from `share/go.tgz`, if you put one there.
 
 ## Using DeepSeek
@@ -186,7 +186,7 @@ or start a new conversation. Settings can accept them for all sessions.
 
 Choose the project and Workshop. What the agent should know about each is in
 `ux/notes`. Rebuilding `llmfs` in
-the VM needs Go (`agentupdate go`) and No box: Go programs need `/proc` to
+the VM needs Go (`update go`) and No box: Go programs need `/proc` to
 exit, so they hang in the Workshop.
 If it breaks itself, `/sys/lib/agent/good` has the last version installed
 from outside: copy `agent` and `9ux` to `/rc/bin`, `agentwin` and
@@ -330,7 +330,7 @@ Models:
 | `ux/agentwin.c` | the 9/UX window |
 | `ux/front.rc` | what `agent` does differently in that window |
 | `ux/9ux`, `ux/install` | the `9ux` command, and the installer |
-| `ux/pack`, `ux/agentupdate` | packing on the host, updating in the VM |
+| `ux/pack`, `ux/update` | packing on the host, updating in the VM |
 | `ux/give` | hands the package to the VM |
 | `ux/shell` | the shell window, `shutdown`, `df` and `help` |
 | `ux/menu.awk` | adds Shut Down to the menu in 9/UX's `rio` |

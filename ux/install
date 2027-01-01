@@ -73,8 +73,10 @@ if(! ~ $here $src){
 
 mkdir -p $lib/apps $lib/notes $lib/good
 put llmfs /$objtype/bin/llmfs
-cp agent ux/agentupdate /rc/bin &&
-chmod +x /rc/bin/agent /rc/bin/agentupdate || fatal 'can''t copy the programs'
+put agent /rc/bin/agent
+put ux/update /rc/bin/update
+# its old name; it may be what's running this, so 9ux removes it later
+if(test -f /rc/bin/agentupdate) mv /rc/bin/agentupdate /rc/bin/agentupdate.old.$pid
 cp ux/notes/* $lib/notes
 # the text editor, which needs only 9front
 b=/tmp/edit.$pid

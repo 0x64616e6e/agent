@@ -1012,8 +1012,8 @@ updateproc(void *v)
 	close(fd);
 	close(0);
 	open("/dev/null", OREAD);
-	procexecl(nil, "/bin/agentupdate", "agentupdate", nil);
-	fprint(1, "can't run agentupdate: %r\n");
+	procexecl(nil, "/bin/update", "update", nil);
+	fprint(1, "can't run update: %r\n");
 	threadexits("exec");
 }
 

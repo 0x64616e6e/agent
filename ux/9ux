@@ -49,7 +49,7 @@ if(test -d /sys/lib/agent){
 	}
 	if(! test -e /srv/llm){
 		# nothing runs yet, so what updates moved aside can go
-		rm -f /$cputype/bin/^(llmfs edit shell shutdown df)^.old.* /rc/bin/help.old.* /sys/lib/agent/agentwin.old.* $h/9ux/rio/?.out.old.*
+		rm -f /$cputype/bin/^(llmfs edit shell shutdown df)^.old.* /rc/bin/^(agent update agentupdate help)^.old.* /sys/lib/agent/agentwin.old.* $h/9ux/rio/?.out.old.*
 		llmfs
 	}
 	if(! test -e /mnt/llm/clone) mount /srv/llm /mnt/llm
